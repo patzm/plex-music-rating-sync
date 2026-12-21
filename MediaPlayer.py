@@ -1,6 +1,8 @@
 import abc
 import logging
 import getpass
+import os
+import sqlite3
 import plexapi.playlist
 import plexapi.audio
 from plexapi.exceptions import BadRequest, NotFound
@@ -138,6 +140,7 @@ class MediaMonkey(MediaPlayer):
 		self.conn = None
 		self.cursor = None
 		self.db_path = None
+		self.read_only = True
 
 	@staticmethod
 	def name():
@@ -154,8 +157,6 @@ class MediaMonkey(MediaPlayer):
 		:param db_path: Path to MM.DB file. If None, attempts to auto-detect.
 		"""
 		self.logger.info('Connecting to local player {} database'.format(self.name()))
-		import sqlite3
-		import os
 		
 		# Auto-detect database location if not provided
 		if db_path is None:
@@ -180,7 +181,7 @@ class MediaMonkey(MediaPlayer):
 			self.logger.error('MediaMonkey database not found. Please specify the path with --db-path.')
 			self.logger.error('Typical locations:')
 			self.logger.error('  MediaMonkey 4.x: %APPDATA%\\MediaMonkey\\MM.DB')
-			self.logger.error('  MediaMonkey 5.x: %LOCALAPPDATA%\\MediaMonkey\\DB\\MM.DB')
+			self.logger.error('  MediaMonkey 5.x: %APPDATA%\\MediaMonkey5\\MM5.DB')
 			exit(1)
 		
 		try:
@@ -382,19 +383,14 @@ class MediaMonkey(MediaPlayer):
 			self.format(track), self.get_5star_rating(rating))
 		)
 		if not self.dry_run:
-			# Check if database is read-only
-			if 'mode=ro' in str(self.db_path):
-				self.logger.error('Cannot update ratings: database opened in read-only mode')
-				self.logger.error('Restart with write access or close MediaMonkey')
-				return
-			
 			try:
-				# Reopen connection with write access if needed
-				if self.conn and not self.conn.execute("PRAGMA query_only").fetchone()[0] == 0:
+				# connect() opens the database read-only; reopen it writable on first write
+				if self.read_only:
 					self.conn.close()
 					self.conn = sqlite3.connect(self.db_path)
 					self.conn.row_factory = sqlite3.Row
 					self.cursor = self.conn.cursor()
+					self.read_only = False
 				
 				native_rating = self.get_native_rating(rating)
 				query = """
@@ -410,7 +406,8 @@ class MediaMonkey(MediaPlayer):
 				self.logger.error('Failed to update rating: {} (Is MediaMonkey running?)'.format(e))
 			except Exception as e:
 				self.logger.error('Unexpected error updating rating: {}'.format(e))
-				self.conn.rollback()
+				if self.conn:
+					self.conn.rollback()
 	
 	def __del__(self):
 		"""Close database connection on cleanup"""

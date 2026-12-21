@@ -15,16 +15,14 @@ This project aims to provide a simple sync tool that synchronizes the track rati
 
 ## Requirements
 * Windows
-* [MediaMonkey](http://www.mediamonkey.com/) v4.x. v5.0 and above don't work, see [#23](https://github.com/patzm/plex-music-rating-sync/issues/23#issuecomment-894646791).
+* [MediaMonkey](http://www.mediamonkey.com/) v4.x. Support for v5.x is experimental and untested.
 * _Plex Media Server_ (PMS)
 * Python 3.6 or higher with packages:
-    * [PlexAPI v4.2.0](https://pypi.org/project/PlexAPI/)
-    * [pypiwin32](https://pypi.org/project/pypiwin32/): to use the COM interface
+    * [PlexAPI](https://pypi.org/project/PlexAPI/) v4.5.2 or newer
     * [fuzzywuzzy](https://github.com/seatgeek/fuzzywuzzy): for fuzzy string matching
     * [python-Levenshtein](https://github.com/miohtama/python-Levenshtein) (optional): to improve performance of `fuzzywuzzy`
     * [numpy](https://pypi.org/project/numpy/)
     * [ConfigArgParse](https://pypi.org/project/ConfigArgParse/)
-    * [pandas](https://pandas.pydata.org/)
 
 ## Installation
 
@@ -36,11 +34,14 @@ This project aims to provide a simple sync tool that synchronizes the track rati
 
 ## How to run
 The main file is `sync_ratings.py`.
+
+**Note:** The tool reads MediaMonkey's SQLite database directly instead of using the COM interface, so `pypiwin32` is no longer needed. Close MediaMonkey while syncing ratings back to it (`--reverse`), or the database may be locked.
+
 Usage description:
 *Note: default values of command line arguments can be provided by editing config.ini*
 ```
 usage: sync_ratings.py [-h] [--dry] [--reverse] [--log LOG] [--passwd PASSWD] [--token TOKEN]
-                       [--sync ITEM] [--player PLAYER] --server SERVER --username USERNAME
+                       [--sync ITEM] [--player PLAYER] [--db-path DB_PATH] --server SERVER --username USERNAME
 
 Synchronizes ID3 music ratings with a Plex media-server
 
@@ -57,14 +58,21 @@ optional arguments:
   --passwd PASSWD      The password for the plex user. NOT RECOMMENDED TO USE!
   --token TOKEN        Plex API token.  See https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/ for information on how to find your token
   --player PLAYER      Media player to synchronize with Plex [default is MediaMonkey]
+  --db-path DB_PATH    Path to the MediaMonkey database. Auto-detected under %APPDATA% if not specified.
 ```
 Start the synchronization:
 `./sync_ratings.py --server <server_name> --username <my@email.com|user_name>`
+
+The tool will automatically detect your MediaMonkey database location. If needed, specify it manually (MediaMonkey 4.x location shown):
+`./sync_ratings.py --server <server_name> --username <my@email.com|user_name> --db-path "C:\Users\YourName\AppData\Roaming\MediaMonkey\MM.DB"`
+
 Using the `--dry` flag in combination with `--log DEBUG` is recommended to see what changes will be made.
 
 ## Current issues
 * the [PlexAPI](https://pypi.org/project/PlexAPI/) seems to be only working for the administrator of the PMS.
 * playlist synchronization from Plex to local player not implemented
+
+See [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md) for details on the switch from COM to direct database access.
 
 ## Potential next features
 With the current state I have completed all functionality I desired to have.

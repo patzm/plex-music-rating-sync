@@ -15,6 +15,7 @@ The exact mapping is:
 =====	=========
 Stars	ID3 Value
 =====	=========
+-1      Unknown
 0.0		0
 0.5		13
 1.0		1
