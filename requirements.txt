@@ -1,5 +1,2 @@
-PlexAPI>=4.5.2
-fuzzywuzzy
-pypiwin32
-numpy
-ConfigArgParse
+PlexAPI>=4.18.3
+ConfigArgParse>=1.10.2
