@@ -5,7 +5,7 @@ import unittest
 from unittest import mock
 
 from src.media_server import MediaServerError
-from src.MediaPlayer import MediaMonkey
+from src.MediaPlayer import MediaMonkey, read_only_uri
 
 # Column types, collation and the ParentPlaylist check are copied from real MM4/MM5 databases.
 SCHEMA = """
@@ -227,6 +227,14 @@ class AutoPlaylistTest(MediaMonkeyTest):
 		conn.commit()
 		conn.close()
 		self.assertEqual({p.name for p in player.read_playlists() if p.is_random}, {'random', 'partly'})
+
+
+class ReadOnlyUriTest(unittest.TestCase):
+	def test_database_on_a_network_share(self):
+		self.assertEqual(read_only_uri('\\\\server\\my share\\MM.DB'), 'file:////server/my%20share/MM.DB?mode=ro')
+
+	def test_local_database(self):
+		self.assertEqual(read_only_uri('C:\\a#b\\MM.DB'), 'file:///C:/a%23b/MM.DB?mode=ro')
 
 
 if __name__ == '__main__':

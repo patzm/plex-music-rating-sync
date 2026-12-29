@@ -50,15 +50,19 @@ def split_artists(name):
 
 
 def normalize_album(name):
-	"""Normalizes an album name without additions such as '(Deluxe)' or '[Original Motion Picture Soundtrack]'"""
-	return normalize_name(re.sub(r'\([^)]*\)|\[[^]]*\]', ' ', name).strip() or name)
+	"""Normalizes an album name without additions such as '(Deluxe)' or '[Original Motion Picture Soundtrack]', but with '(Vol. 1)'"""
+	def drop_addition(match):
+		return match.group() if re.search(r'\b(?:vol|volume|part|pt)\b', match.group(), re.IGNORECASE) else ' '
+	return normalize_name(re.sub(r'\([^)]*\)|\[[^]]*\]', drop_addition, name).strip() or name)
 
 
 # A credit names the film or guest artists, for example '(From "Film")', '[feat. Artist]' or a trailing 'feat. Artist'
 BRACKETED_CREDIT = re.compile(
 	r'[(\[]\s*(?:from|feat|ft|featuring|original motion picture|original soundtrack)\b'
 	r'(?:[^()\[\]]|[(\[][^()\[\]]*[)\]])*[)\]]', re.IGNORECASE)
-TRAILING_CREDIT = re.compile(r'\s(?:-\s*from|(?:-\s*)?(?:feat|ft|featuring))\b.*$', re.IGNORECASE)
+# Not a credit: '6 Ft. Under', 'A Great Feat' or 'Letter - From Me'
+TRAILING_CREDIT = re.compile(
+	r'\s-\s*from\s+["\'\u201c\u2018].*$|(?:\s(?:-\s*)?(?:feat|featuring)|(?<!\d)\s(?:-\s*)?ft)\b\.?\s*\w.*$', re.IGNORECASE)
 VERSION = re.compile(
 	r'\b(?:remix|rmx|mix|live|reprise|unplugged|acoustic|instrumental|karaoke|version|edit|remaster|remastered|vault|cover|demo|'
 	r'dub|medley|slowed|lofi|lo-fi|male|female|duet|part)\b', re.IGNORECASE)

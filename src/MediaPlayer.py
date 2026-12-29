@@ -20,6 +20,17 @@ from .media_server import MediaServer, MediaServerError
 from .sync_items import AudioTag, Playlist
 
 
+def read_only_uri(path):
+	"""
+	:param path: path to a SQLite database
+	:return: URI that opens it without write access
+	"""
+	uri = pathlib.Path(path).absolute().as_uri()
+	if not uri.startswith('file:///'):  # a network share: SQLite does not accept a server name in this place
+		uri = uri.replace('file://', 'file:////', 1)
+	return uri + '?mode=ro'
+
+
 class MediaPlayer(abc.ABC):
 	album_empty_alias = ''
 	dry_run = False
@@ -194,8 +205,7 @@ class MediaMonkey(MediaPlayer):
 		try:
 			self.db_path = db_path
 			# Open in read-only mode to prevent corruption and allow concurrent access
-			uri = pathlib.Path(db_path).resolve().as_uri() + '?mode=ro'
-			self.conn = sqlite3.connect(uri, uri=True)
+			self.conn = sqlite3.connect(read_only_uri(db_path), uri=True)
 			self.conn.row_factory = sqlite3.Row  # Access columns by name
 			self.cursor = self.conn.cursor()
 			self.logger.info('Successfully connected to MediaMonkey database')

@@ -3,7 +3,7 @@ import unittest
 from src.file_index import FileIndex
 from src.MediaPlayer import MediaMonkey, PlexPlayer
 from src.sync_items import AudioTag
-from src.sync_pair import SyncState, TrackPair
+from src.sync_pair import SyncState, TrackPair, normalize_album, normalize_title
 
 
 class PlexTitle:
@@ -180,6 +180,21 @@ class TrackMatchingTest(unittest.TestCase):
 		pair = TrackPair(MediaMonkey(), PlexPlayer(), tag('', 'Artist', 'Album'))
 		self.assertEqual(pair.match(), 0)
 		self.assertIs(pair.sync_state, SyncState.ERROR)
+
+	def test_words_that_look_like_a_credit_belong_to_the_title(self):
+		for title, other in (
+				('6 Ft. Under', '6 Ft. Deep'), ('A Great Feat', 'A Great'), ('Letter - From Me', 'Letter - From You')):
+			with self.subTest(title=title):
+				self.assertNotEqual(normalize_title(title), normalize_title(other))
+		for title in ('Song ft. X', 'Song - feat. X', 'Song featuring X', 'Song - From "Film"', 'Song - From \u201cFilm\u201d'):
+			with self.subTest(title=title):
+				self.assertEqual(normalize_title(title), 'song')
+
+	def test_volumes_in_brackets_are_different_albums(self):
+		self.assertNotEqual(normalize_album('Love Songs (Vol. 1)'), normalize_album('Love Songs (Vol. 2)'))
+		self.assertNotEqual(normalize_album('Love Songs [Part 1]'), normalize_album('Love Songs [Part 2]'))
+		self.assertEqual(normalize_album('Love Songs (Vol. 1)'), normalize_album('Love Songs, Vol. 1'))
+		self.assertEqual(normalize_album('Love Songs (Deluxe) [2009 Remaster]'), 'love songs')
 
 	def test_rejects_another_volume_of_a_numbered_compilation(self):
 		self.assertRejected(

@@ -82,7 +82,7 @@ token = YOUR_PLEX_TOKEN
 Then run `python sync_ratings.py` in the same folder. Arguments on the command line take precedence. Keep `config.ini` private, because the token gives access to your Plex account.
 
 ### Playlists
-With `--sync playlists`, playlists in Plex are made identical to those in MediaMonkey, including the order. **Earlier versions only added tracks; now tracks are also removed from playlists in Plex.** Use `--dry` first to see which playlists would change.
+With `--sync playlists`, playlists in Plex are made identical to those in MediaMonkey, including the order. **Tracks that are not in the MediaMonkey playlist are removed from the one in Plex.** Use `--dry` first to see which playlists would change.
 
 Automatic playlists are read from the media server (UPnP/DLNA) of MediaMonkey, because the database only contains their rules. MediaMonkey has to be running on this computer, with a media server enabled in _Tools > Options > Media Sharing_ that shares the playlists. Otherwise they are skipped with a warning, and those in Plex stay as they are. If an automatic playlist is in random order, only its tracks are made identical, not their order.
 
